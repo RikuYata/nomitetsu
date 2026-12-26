@@ -1,6 +1,6 @@
 // お題、物件、駅のデータ。文言を直すときはこのファイルだけを変える。
 // 動画：id はYouTubeの動画ID、start と end は秒。ゲーム内のメニューからも変えられる。
-const VIDEO={id:'HANiuSuxsG8',start:0,end:0};
+const VIDEO={id:'HANiuSuxsG8',start:57,end:86};
 
 // 駅名, x, y, [物件名, 価格(万円), 3か月ごとの収益率] x3
 const CITIES=[
