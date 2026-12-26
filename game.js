@@ -59,9 +59,9 @@ const btn=(v,l,c='',x='')=>`<button data-v="${v}" class="${c}" ${x}>${l}</button
 const listen=(el)=>new Promise(r=>{el.onclick=e=>{const b=e.target.closest('[data-v]');if(b&&!b.disabled&&el.contains(b)){el.onclick=null;r(b.dataset.v)}}});
 const panel=h=>{$('pan').style.setProperty('--c',COL[P().i]);$('pan').innerHTML=h;look();return listen($('pan'))};
 let depth=Promise.resolve();
-async function ask(title,body,buttons,{h='#d9301f',art='',keep,on}={}){
+async function ask(title,body,buttons,{h='#d9301f',art='',keep,on,hap}={}){
  const b=$('box');b.style.setProperty('--h',h);b.innerHTML=`<header><h2>${title}</h2>${art}</header><div class="in">${body}<div class="btns">${buttons}</div></div>`;
- $('dlg').hidden=false;b.scrollTop=0;if(on)on(b);const v=await listen(b);if(!keep)$('dlg').hidden=true;return v}
+ $('dlg').hidden=false;b.scrollTop=0;BGM.dialog(title,hap);if(on)on(b);const v=await listen(b);if(!keep)$('dlg').hidden=true;return v}
 const say=(t,q,o={})=>ask(t,`<p class="q">${q}</p>${o.more||''}`,btn('ok',o.ok||'次へ','go'),o);
 async function person(q,list=S.ps,o={}){return S.ps[+await ask(o.t||'だれ？',`<p class="q">${q}</p>`,list.map(p=>btn(p.i,`${esc(p.n)}`,'',`style="background:${COL[p.i]};color:#fff"`)).join(''),o)]}
 
@@ -85,13 +85,13 @@ const near=p=>{const n=S.ps.length;return[(p.i+n-1)%n,p.i,(p.i+1)%n]};
 const helpers=p=>(p.c.includes('bar')?btn('bar','バリアで消す'):'')+(p.c.includes('mig')?btn('mig','身代わりで回す'):'');
 const passBtn=(p,v='pass')=>btn(v,`${esc(p.n)}がパス（3,000万円）${p.m<PASS?'：お金不足':''}`,'',p.m<PASS?'disabled':'');
 const timer=s=>`<div><div class="big tm" id="tm">${s}</div><button type="button" id="tgo" style="width:100%">${s}秒タイマーを始める</button></div>`;
-const wireT=s=>b=>{const g=b.querySelector('#tgo');if(!g)return;g.onclick=()=>{g.disabled=true;const e=Date.now()+s*1e3,t=setInterval(()=>{const m=b.querySelector('#tm');if(!m)return clearInterval(t);const l=Math.max(0,Math.ceil((e-Date.now())/1e3));m.textContent=l||'終了';if(!l){clearInterval(t);g.disabled=false;g.textContent='もう一度'}},100)}};
+const wireT=s=>b=>{const g=b.querySelector('#tgo');if(!g)return;g.onclick=()=>{g.disabled=true;const e=Date.now()+s*1e3,t=setInterval(()=>{const m=b.querySelector('#tm');if(!m)return clearInterval(t);const l=Math.max(0,Math.ceil((e-Date.now())/1e3));if(m.textContent!=(l||'終了')&&l<4)BGM.se(l?'tick':'bell');m.textContent=l||'終了';if(!l){clearInterval(t);g.disabled=false;g.textContent='もう一度'}},100)}};
 const vid=()=>({...VIDEO,...(store.get(KEY+'v')||{})});
 const video=()=>{const v=vid();return `<div id="vb"><iframe class="vid" title="YouTube動画" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/${v.id}?playsinline=1&rel=0&start=${v.start}${v.end>v.start?'&end='+v.end:''}"></iframe></div><p><a href="https://www.youtube.com/watch?v=${v.id}&t=${v.start}s" target="_blank" rel="noopener">YouTubeで開く</a></p>`};
 let noEmbed=false;document.addEventListener('securitypolicyviolation',e=>{if(/youtube/.test(e.blockedURI)){noEmbed=true;$('vb')?.remove()}});
 
 async function odai(kind,me,{spicy=false,co=null}={}){
- const T=TYPES[kind],h=T[2],use=async v=>{if(v==='bar'){drop(me,'bar');await say('バリア',`${esc(me.n)}の罰が消えた`,{h});return true}
+ BGM.play('odai',kind==='secret'?.4:1);const T=TYPES[kind],h=T[2],use=async v=>{if(v==='bar'){drop(me,'bar');await say('バリア',`${esc(me.n)}の罰が消えた`,{h});return true}
   if(v==='mig'){drop(me,'mig');me=await person('だれに回す？',S.ps.filter(p=>p!==me),{t:'身代わり',h});return false}
   if(v==='pass'){pay(me,PASS);await say('パス',`${esc(me.n)}が3,000万円払った`,{h});return true}};
  const together=co?`<p>道連れ：${esc(co.n)}も一緒にやる</p>`:'';
@@ -107,11 +107,11 @@ async function odai(kind,me,{spicy=false,co=null}={}){
   const v=await ask('王様',`<p class="q">${t}</p>${s?timer(s):''}`,(m===1?btn('a',`${esc(a.n)}が負け`,'go')+btn('b',`${esc(b.n)}が負け`,'go')+btn('ab','2人とも一気')+btn('ok','一気なし'):btn('ok','できた','go'))+passBtn(a,'pa')+passBtn(b,'pb'),{h,on:s&&wireT(s)});
   if(v==='pa'||v==='pb'){const p=v==='pa'?a:b;pay(p,PASS);return say('パス',`${esc(p.n)}が3,000万円払った`,{h})}
   if(v!=='ok')return drink(v==='a'?[a.i]:v==='b'?[b.i]:[a.i,b.i]);return}
- const [q,s]=draw('chal',CHAL);
+ const [q,s]=draw('chal',CHAL);if(s==='video')BGM.play(null);
  for(;;){const n=typeof s==='number',v=await ask('チャレンジ',`<p>${esc(me.n)}が挑戦。失敗したら一気</p><p class="q">${q}</p>${together}${n?timer(s):s==='video'?noEmbed?video().replace(/<div id="vb">.*?<\/div>/,''):video():''}${s==='stop'?'<div class="big tm" id="sw">10.00</div><button type="button" id="sg" class="go">スタート</button>':''}`,(s==='stop'?'':btn('win','成功（1,000万円もらう）','go')+btn('lose','失敗（一気）'))+passBtn(me)+helpers(me),{h,on:n?wireT(s):s==='stop'?b=>{let t0=0;const g=b.querySelector('#sg'),w=b.querySelector('#sw');g.onclick=()=>{if(!t0){t0=performance.now();w.textContent='？';g.textContent='ストップ'}else{const x=(performance.now()-t0)/1e3,ok=Math.abs(x-10)<=.5;w.textContent=x.toFixed(2)+'秒';g.outerHTML=btn(ok?'win':'lose',ok?'成功（1,000万円もらう）':'失敗（一気）','go')}}}:0});
   if(v==='win'){me.m+=1000;return}if(v==='lose')return drink([me.i,...(co?[co.i]:[])]);if(await use(v))return}}
 async function roulette(n,not){const l=shuffle(S.ps.filter(p=>p!==not)).slice(0,n);const b=$('box');b.style.setProperty('--h','#a87900');b.innerHTML='<header><h2>ルーレット</h2></header><div class="in"><p class="big tm" id="ro"></p></div>';$('dlg').hidden=false;
- for(let i=0;i<14;i++){$('ro').textContent=pick(S.ps).n;await wait(50+i*9)}await say('決定',l.map(p=>esc(p.n)).join(' と '),{h:'#a87900'});return l}
+ for(let i=0;i<14;i++){$('ro').textContent=pick(S.ps).n;BGM.se('tick');await wait(50+i*9)}await say('決定',l.map(p=>esc(p.n)).join(' と '),{h:'#a87900'});return l}
 
 /* ---- マス ---- */
 async function shop(city){const me=P();for(;;){const l=PROPS.map((p,i)=>[p,i]).filter(([p])=>p.city===city);
@@ -129,7 +129,7 @@ async function happen(){const [t,q,f]=draw('hap',HAP),r=rank(),h='#231815';let m
  if(f==='cards')S.ps.forEach(deal);
  if(f==='swap'){const a=r[0],b=r.at(-1);[a.at,b.at]=[b.at,a.at];more=`<p>${esc(a.n)}と${esc(b.n)}が入れ替わった。</p>`}
  if(f==='boom')S.ps.forEach(p=>p.m+=Math.round((asset(p)-p.m)*.1));
- ui();await say(t,q,{h,more});if(f==='all')await drink(S.ps.map(p=>p.i));if(f==='who')await drink([(await person('負けたのは？',S.ps,{h})).i])}
+ ui();await say(t,q,{h,more,hap:1});if(f==='all')await drink(S.ps.map(p=>p.i));if(f==='who')await drink([(await person('負けたのは？',S.ps,{h})).i])}
 async function land(){const me=P(),n=N[me.at],h=TYPES[n.t][2];
  if(n.t==='city')return shop(n.city);
  if(n.t==='blue'){const a=500+R(16)*100;me.m+=a;return say('青マス',`${yen(a)}もらった`,{h})}
@@ -137,8 +137,8 @@ async function land(){const me=P(),n=N[me.at],h=TYPES[n.t][2];
  if(n.t==='card'){const c=deal(me);return c?say('カード',`「${CARDS[c][0]}」を手に入れた`,{h,more:`<p>${CARDS[c][1]}。</p>`}):say('カード','手持ちが3枚なので、もう持てない',{h})}
  if(n.t==='hap')return happen();
  return odai(n.t,me)}
-async function bonPhase(){const me=P(),b=S.bon;if(b.w!==me.i)return;
- b.k++;const l=Math.min(2,Math.floor((b.k-1)/3));if(l>b.l){b.l=l;ui();await say('変身',`${BN[l]}になった`,{h:'#4b3a63',art:bonbi(l)})}
+async function bonPhase(){const me=P(),b=S.bon;if(b.w!==me.i)return;BGM.bon(b.l);
+ b.k++;const l=Math.min(2,Math.floor((b.k-1)/3));if(l>b.l){b.l=l;ui();BGM.bon(l);await say('変身',`${BN[l]}になった`,{h:'#4b3a63',art:bonbi(l)})}
  let t,more='';const mine=S.own.map((o,i)=>o===me.i?i:-1).filter(i=>i>=0);
  if(b.l===1&&mine.length){const k=pick(mine);S.own[k]=null;me.m+=PROPS[k].p/2;t=`${PROPS[k].n}を、勝手に${yen(PROPS[k].p/2)}で売った`}
  else if(b.l===2&&me.m>0){const a=Math.ceil(me.m/2);me.m-=a;t=`所持金の半分、${yen(a)}を捨てた`}
@@ -162,26 +162,27 @@ async function move(n){const me=P(),d=dist(S.dest);opts=routes(me.at,n);drawMap(
  const h=panel(`<b>${n}マス進む。行き先を選ぶ</b><div class="chips">${opts.map((o,i)=>{const t=N[o.to],T=TYPES[t.t];return btn(i,`<span class="pin" style="background:${T[2]}">${T[0]}</span><span>${t.n?t.n+'駅':T[1]}<small>${o.to===S.dest?'目的地に到着':`目的地まで${d[o.to]}`}</small></span>`)}).join('')}</div>`);
  await fly((x0+x1)/2,(y0+y1)/2-10,Math.max(380,x1-x0+110,(y1-y0+150)/($('wrap').clientHeight/$('wrap').clientWidth)));
  const k=+await Promise.race([h,new Promise(r=>choose=r)]);choose=null;$('pan').onclick=null;const o=opts[k];opts=[];$('pan').innerHTML=who(me);
- let hit=null;for(const v of o.path.slice(1)){me.at=v;if(hold()===me.i){const q=S.ps.find(p=>p!==me&&p.at===v);if(q){S.bon={w:q.i,l:0,k:0};hit=q}}drawMap();if(!calm)await fly(N[v].x,N[v].y,430);await wait(60)}
+ let hit=null;for(const v of o.path.slice(1)){me.at=v;BGM.se('step');if(hold()===me.i){const q=S.ps.find(p=>p!==me&&p.at===v);if(q){S.bon={w:q.i,l:0,k:0};hit=q}}drawMap();if(!calm)await fly(N[v].x,N[v].y,430);await wait(60)}
  await focus();ui();if(hit)await say('なすりつけ成功',`ボンビーが${esc(hit.n)}に移った`,{h:'#4b3a63',art:bonbi(0)});
  if(me.at===S.dest){await arrive()}
  await land()}
 async function roll(k){const r=Array.from({length:k},()=>1+R(6)),n=r.reduce((a,b)=>a+b);
- $('pan').innerHTML='<div class="dice" id="dc"></div>';for(let i=0;i<(calm?0:9);i++){$('dc').innerHTML=r.map(()=>die(1+R(6))).join('');await wait(70)}$('dc').innerHTML=r.map(die).join('');await wait(650);return n}
+ $('pan').innerHTML='<div class="dice" id="dc"></div>';for(let i=0;i<(calm?0:9);i++){$('dc').innerHTML=r.map(()=>die(1+R(6))).join('');BGM.se('dice');await wait(70)}$('dc').innerHTML=r.map(die).join('');BGM.se('roll');await wait(650);return n}
 
 /* ---- 進行 ---- */
-async function turn(){const me=P();ui();await focus();const H=$('hand');H.style.setProperty('--c',COL[me.i]);H.innerHTML=`${train(COL[me.i])}<h2>${esc(me.n)}の番</h2><p>スマホを渡してください</p>${btn('ok','受け取った')}`;H.hidden=false;panel('');await listen(H);H.hidden=true;
+const tune=()=>hold()===P().i?BGM.bon(S.bon.l):BGM.season(S.month);
+async function turn(){const me=P();tune();ui();await focus();const H=$('hand');H.style.setProperty('--c',COL[me.i]);H.innerHTML=`${train(COL[me.i])}<h2>${esc(me.n)}の番</h2><p>スマホを渡してください</p>${btn('ok','受け取った')}`;H.hidden=false;panel('');await listen(H);H.hidden=true;BGM.se('turn');
  let dice=1;for(;;){ui();const cs=me.c.map((c,i)=>['kyuko','shin','nasu'].includes(c)?btn('c'+i,`<span>${CARDS[c][0]}<small>${CARDS[c][1]}</small></span>`,'',(c==='nasu'?hold()!==me.i:dice>1)?'disabled':''):btn('x',`<span>${CARDS[c][0]}<small>罰のときに使える</small></span>`,'','disabled')).join('');
   const v=await panel(`${who(me)}${btn('go',dice>1?`サイコロを${dice}個振る`:'サイコロを振る','go')}${cs?`<div class="chips">${cs}</div>`:''}`);
   if(v==='go')break;const c=me.c[+v.slice(1)];drop(me,c);
-  if(c==='kyuko')dice=2;if(c==='shin')dice=3;if(c==='nasu'){const p=await person('だれになすりつける？',S.ps.filter(q=>q!==me),{t:'なすりつけ',h:'#4b3a63',art:bonbi(S.bon.l)});S.bon={w:p.i,l:0,k:0}}}
+  if(c==='kyuko')dice=2;if(c==='shin')dice=3;if(c==='nasu'){const p=await person('だれになすりつける？',S.ps.filter(q=>q!==me),{t:'なすりつけ',h:'#4b3a63',art:bonbi(S.bon.l)});S.bon={w:p.i,l:0,k:0};tune()}}
  await move(await roll(dice));ui();await bonPhase();ui()}
 async function settle(){const rows=S.ps.map(p=>{const g=S.own.reduce((s,o,i)=>s+(o===p.i?PROPS[i].p*PROPS[i].r:0),0);p.m+=Math.round(g);return [p,g]});ui();
  const r=rank();await ask('決算',`<div>${r.map((p,i)=>`<div class="li"><i class="dot" style="background:${COL[p.i]}"></i><span><b>${i+1}位 ${esc(p.n)}</b><br>収益 ${yen(rows.find(x=>x[0]===p)[1])}</span><b>${yen(asset(p))}</b></div>`).join('')}</div><p>ここで全員、水をひと口飲もう。</p>`,btn('ok','次へ','go'),{h:'#0c7c6b'})}
-async function finish(){const r=rank(),w=r[0],l=r.at(-1),h='#d9301f';S.over=1;
+async function finish(){const r=rank(),w=r[0],l=r.at(-1),h='#d9301f';S.over=1;BGM.play('win');BGM.se('arrive');
  await ask(`優勝 ${esc(w.n)}`,`<div>${r.map((p,i)=>`<div class="li"><i class="dot" style="background:${COL[p.i]}"></i><span><b>${i+1}位 ${esc(p.n)}</b></span><b>${yen(asset(p))}</b></div>`).join('')}</div>`,btn('ok','最下位の罰ゲームへ','go'),{h,art:train(COL[w.i])});
  const ks=shuffle(['kanpai','secret','king','chal']).slice(0,2);
- const k=await ask('最後の罰ゲーム',`<p class="q">${esc(w.n)}が、${esc(l.n)}の罰を選ぶ</p>`,ks.map(k=>btn(k,TYPES[k][1],'',`style="background:${TYPES[k][2]};color:#fff"`)).join(''),{h});await odai(k,l,{spicy:true});
+ const k=await ask('最後の罰ゲーム',`<p class="q">${esc(w.n)}が、${esc(l.n)}の罰を選ぶ</p>`,ks.map(k=>btn(k,TYPES[k][1],'',`style="background:${TYPES[k][2]};color:#fff"`)).join(''),{h});await odai(k,l,{spicy:true});BGM.play('win');
  await say('おつかれさまでした',`${esc(w.n)}の優勝`,{h,art:train(COL[w.i]),ok:'最初の画面へ',more:'<p>水を飲んで、気をつけて帰ろう。飲んだら運転はしないこと。</p>'});store.set(KEY,null);S=null;start()}
 async function loop(){const id=++run;$('start').hidden=true;$('game').hidden=false;$('dlg').hidden=true;
  while(S.month<S.len){save();await turn();if(id!==run)return;S.turn++;
@@ -190,28 +191,35 @@ async function loop(){const id=++run;$('start').hidden=true;$('game').hidden=fal
 
 $('ban').onclick=async()=>{if(!$('dlg').hidden)return;const p=await person('「飲む」と言ったのは？',S.ps,{t:'禁句タイム'});await drink([p.i]);ui()};
 $('menu').onclick=async()=>{if(!$('dlg').hidden)return;
- for(;;){const v=await ask('メニュー',`<div>${rank().map((p,i)=>`<div class="li"><i class="dot" style="background:${COL[p.i]}"></i><span><b>${i+1}位 ${esc(p.n)}</b><br>${yen(asset(p))}・物件${S.own.filter(o=>o===p.i).length}・一気${p.k}/${MAX}</span>${btn('d'+p.i,p.d==='sake'?'お酒':'ソフト')}</div>`).join('')}</div><p class="note">右のボタンで飲み物を切り替えられます。</p>`,btn('x','ゲームに戻る','go')+btn('v','インムキングの動画を設定')+btn('q','ゲームをやめる'));
+ for(;;){const v=await ask('メニュー',`<div>${rank().map((p,i)=>`<div class="li"><i class="dot" style="background:${COL[p.i]}"></i><span><b>${i+1}位 ${esc(p.n)}</b><br>${yen(asset(p))}・物件${S.own.filter(o=>o===p.i).length}・一気${p.k}/${MAX}</span>${btn('d'+p.i,p.d==='sake'?'お酒':'ソフト')}</div>`).join('')}</div><p class="note">右のボタンで飲み物を切り替えられます。</p>`,btn('x','ゲームに戻る','go')+btn('s','音の設定')+btn('v','インムキングの動画を設定')+btn('q','ゲームをやめる'));
   if(v==='x')return;if(v[0]==='d'){const p=S.ps[+v.slice(1)];p.d=p.d==='sake'?'soft':'sake';continue}
+  if(v==='s'){await sound();continue}
   if(v==='v'){await setVideo();continue}
   if(await ask('やめる？','<p class="q">今のゲームは消えます</p>',btn('n','続ける','go')+btn('y','やめて最初の画面へ'))==='y'){store.set(KEY,null);location.reload();return}}};
 async function setVideo(){const v=vid();let f;const r=await ask('動画の設定',`<label>YouTubeのURL<input id="vu" value="https://youtu.be/${v.id}"></label><div class="btns two"><label>サビの開始（秒）<input id="vs" inputmode="numeric" value="${v.start}"></label><label>サビの終了（秒）<input id="ve" inputmode="numeric" value="${v.end||''}"></label></div>`,btn('ok','保存','go')+btn('x','もどる'),{on:b=>b.addEventListener('input',()=>f=['vu','vs','ve'].map(i=>$(i).value))});
  if(r==='ok'&&f){const id=(f[0].match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)||[])[1]||v.id;store.set(KEY+'v',{id,start:Math.max(0,parseInt(f[1])||0),end:Math.max(0,parseInt(f[2])||0)})}}
 
+/* ---- 音 ---- */
+const SND='<button type="button" class="snd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="no" d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
+$('zoom').insertAdjacentHTML('afterend',SND);BGM.icon();
+async function sound(){const s=BGM.state();await ask('音の設定',BGM.settings(),btn('ok','閉じる','go'),{on:BGM.wire});BGM.play(s.want,s.soft)}
+document.addEventListener('click',e=>{if(e.target.closest('.snd')&&$('dlg').hidden)sound()});
+
 /* ---- 最初の画面 ---- */
-function start(){const old=store.get(KEY),el=$('start');$('game').hidden=true;$('dlg').hidden=true;el.hidden=false;let f=store.get(KEY+'f')||{ps:[['','sake'],['','sake'],['','sake'],['','sake']],len:12};let ok=false;
- const art=`<svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk" x2="0" y2="1"><stop stop-color="#7d1d3a"/><stop offset="1" stop-color="#e8573a"/></linearGradient></defs><path fill="url(#sk)" d="M-200-100h800v500h-800z"/><circle cx="318" cy="92" r="46" fill="#ffd9a0"/><path d="M-200 215L20 120l60 45 80-90 95 100 60-40 285 130v80h-800z" fill="#a22a35"/><path d="M130 109l30-34 32 34-14 10-16-8-14 10z" fill="#ffe9d6"/><path d="M-200 232h800v170h-800z" fill="#4d1323"/><path d="M-200 240h800" stroke="#ffd9a0" stroke-width="4"/><path d="M-200 252h800" stroke="#2e0a15" stroke-width="10" stroke-dasharray="10 14"/>${[0,1,2].map(i=>`<g transform="translate(${70+i*82} 0)"><path d="M0-90v98" stroke="#2e0a15" stroke-width="3"/><rect x="-13" y="6" width="26" height="7" rx="2" fill="#2e0a15"/><ellipse cy="40" rx="25" ry="29" fill="#ff5a3c"/><path d="M8 12a25 29 0 010 56 40 40 0 000-56z" fill="#b8241a"/><path d="M-24 32h48M-24 48h48" stroke="#b8241a" stroke-width="2"/><rect x="-13" y="67" width="26" height="7" rx="2" fill="#2e0a15"/><text y="49" text-anchor="middle" font-size="25" font-family="Dela Gothic One,sans-serif" fill="#fff">${'飲み鉄'[i]}</text></g>`).join('')}${train('#1769c2','x="60" y="140" width="120" height="104"')}${train('#0c7c6b','x="172" y="140" width="120" height="104"')}${bonbi(0).replace('<svg ','<svg x="292" y="146" width="94" height="94" ')}</svg>`;
+function start(){BGM.play('title');const old=store.get(KEY),el=$('start');$('game').hidden=true;$('dlg').hidden=true;el.hidden=false;let f=store.get(KEY+'f')||{ps:[['','sake'],['','sake'],['','sake'],['','sake']],len:12};let ok=false;
+ const art=`<svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk" x2="0" y2="1"><stop stop-color="#7d1d3a"/><stop offset="1" stop-color="#e8573a"/></linearGradient></defs><path fill="url(#sk)" d="M-200-100h800v500h-800z"/><circle cx="318" cy="92" r="46" fill="#ffd9a0"/><path d="M-200 215L20 120l60 45 80-90 95 100 60-40 285 130v80h-800z" fill="#a22a35"/><path d="M130 109l30-34 32 34-14 10-16-8-14 10z" fill="#ffe9d6"/><path d="M-200 232h800v170h-800z" fill="#4d1323"/><path d="M-200 240h800" stroke="#ffd9a0" stroke-width="4"/><path d="M-200 252h800" stroke="#2e0a15" stroke-width="10" stroke-dasharray="10 14"/>${[0,1,2].map(i=>`<g transform="translate(${70+i*82} 0)"><path d="M0-90v98" stroke="#2e0a15" stroke-width="3"/><rect x="-13" y="6" width="26" height="7" rx="2" fill="#2e0a15"/><ellipse cy="40" rx="25" ry="29" fill="#ff5a3c"/><path d="M8 12a25 29 0 010 56 40 40 0 000-56z" fill="#b8241a"/><path d="M-24 32h48M-24 48h48" stroke="#b8241a" stroke-width="2"/><rect x="-13" y="67" width="26" height="7" rx="2" fill="#2e0a15"/><text y="49" text-anchor="middle" font-size="25" font-family="Dela Gothic One,sans-serif" fill="#fff">${'飲み鉄'[i]}</text></g>`).join('')}${train('#1769c2','x="60" y="140" width="120" height="104"')}${train('#0c7c6b','x="172" y="140" width="120" height="104"')}${bonbi(0).replace('<svg ','<svg x="292" y="146" width="94" height="94" ')}</svg>${SND}`;
  const read=()=>{f.ps=f.ps.map((p,i)=>[$('n'+i).value,p[1]]);store.set(KEY+'f',f)};
  const paint=()=>{const go=ok&&f.ps.every(p=>p[0].trim());el.innerHTML=art+`<form><h1>飲み鉄</h1><p>スマホ1台を回して遊ぶ、飲み会用の鉄道すごろく。席の順に名前を入れてください。</p>${old&&!old.over?`<button type="button" class="go" id="res">続きから（${old.ps.map(p=>esc(p.n)).join('、')}）</button>`:''}
  <div class="btns">${f.ps.map((p,i)=>`<div class="row"><input id="n${i}" maxlength="8" placeholder="${i+1}人目の名前" aria-label="${i+1}人目の名前" value="${esc(p[0])}"><button type="button" data-d="${i}">${p[1]==='sake'?'お酒':'ソフトドリンク'}</button><button type="button" data-r="${i}" aria-label="${i+1}人目を消す" ${f.ps.length<4?'disabled':''}>×</button></div>`).join('')}</div>
  ${f.ps.length<8?'<button type="button" id="add">人を足す</button>':''}<div><b>長さ</b><div class="seg">${[[6,'6か月'],[12,'12か月'],[24,'24か月']].map(([v,t])=>`<button type="button" data-l="${v}" aria-pressed="${f.len===v}">${t}</button>`).join('')}</div></div>
  <label class="ck"><input type="checkbox" id="age" ${ok?'checked':''}>全員20歳以上です</label><p class="note">運転する人はソフトドリンクを選ぶこと。お酒の一気は約100mlで、1人3回まで。4回目からは水になります。</p><button class="go" id="go" ${go?'':'disabled'}>出発進行</button></form>`;
-  const F=el.querySelector('form'),keep=e=>{read();const t=el.scrollTop;e();store.set(KEY+'f',f);paint();el.scrollTop=t};
+  BGM.icon();const F=el.querySelector('form'),keep=e=>{read();const t=el.scrollTop;e();store.set(KEY+'f',f);paint();el.scrollTop=t};
   F.oninput=()=>{read();ok=$('age').checked;$('go').disabled=!(ok&&f.ps.every(p=>p[0].trim()))};
   F.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.d)keep(()=>f.ps[d.d][1]=f.ps[d.d][1]==='sake'?'soft':'sake');if(d.r)keep(()=>f.ps.splice(d.r,1));if(d.l)keep(()=>f.len=+d.l);if(b.id==='add')keep(()=>f.ps.push(['','sake']));if(b.id==='res')begin(old)};
   F.onsubmit=e=>{e.preventDefault();if($('go').disabled)return;read();
    const t=shuffle(Object.entries(DECK).flatMap(([k,n])=>Array(n).fill(k)));
    begin({ps:f.ps.map((p,i)=>({i,n:p[0].trim(),d:p[1],m:1000,at:6,c:[],k:0})),own:PROPS.map(()=>null),types:t,dest:pick([0,3,7,9,12,15]),turn:0,month:0,len:f.len,bon:{w:null,l:0,k:0},used:{},ban:0})}};
- paint()}
+ paint();BGM.icon()}
 function begin(s){S=s;S.types.forEach((t,i)=>N[CITIES.length+i].t=t);loop()}
 start();
 }

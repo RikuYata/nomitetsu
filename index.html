@@ -61,6 +61,11 @@ label.ck input{width:26px;height:26px;flex:none;accent-color:var(--red)}
 .li span{flex:1;overflow-wrap:anywhere}.li button{font-size:14px;padding:8px 12px;min-height:44px}
 .li .dot{flex:none;width:16px;height:16px;border-radius:50%}
 .dice{display:flex;justify-content:center;gap:12px}.dice svg{width:74px;height:74px}
+.snd{position:absolute;left:10px;top:10px;width:48px;padding:0;display:grid;place-items:center;background:var(--paper)}.snd svg{width:26px;height:26px}
+.snd .no,.snd.off .on{display:none}.snd.off .no{display:inline}
+#start{position:relative}#start .snd{left:auto;right:12px;top:12px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--red)}
+.songs{margin-top:8px}.songs button{justify-content:center;text-align:center;min-height:48px}.songs button[aria-pressed=true]{background:var(--ink);color:#fff}
 .vid{aspect-ratio:16/9;width:100%;border:0;border-radius:12px;background:#000}
 .tm{font-size:46px;text-align:center}
 .note{font-size:14px;line-height:1.5}
@@ -74,6 +79,7 @@ label.ck input{width:26px;height:26px;flex:none;accent-color:var(--red)}
 <div id="pan"></div></div>
 <div id="hand" hidden></div>
 <div id="dlg" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
+<script src="music.js"></script>
 <script src="data.js"></script>
 <script src="game.js"></script>
 </body></html>
